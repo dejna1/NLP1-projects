@@ -1,3 +1,9 @@
+"""
+Functions pertaining to the tokenizer. The functions allow us to build the
+BPE tokenizer by training on our texts. The file also contains functions
+that allow us to save and load the tokenizer for future uses.
+"""
+
 from pathlib import Path
 from tokenizers import Tokenizer, models, pre_tokenizers, trainers
 
