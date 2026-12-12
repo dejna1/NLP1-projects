@@ -1,1 +1,3 @@
 project1/results/models
+project2/results/embed_and_pool/mean_linear_seed0.pt
+project2/results/embed_and_pool/sum_linear_seed0.pt
