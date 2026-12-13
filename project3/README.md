@@ -126,3 +126,6 @@ uv run python robustness_experiment.py --noise typos case --rates 0.1 0.3 --adap
 ```
 uv run python plot_results.py
 ```
+
+### AI-use disclosure
+Generative AI tools were used to create code that helps with training progress, results saving (paths, configurations, csv files), and polishing.
