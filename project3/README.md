@@ -42,6 +42,10 @@ Run these scripts for:
 4. robustness_experiment.py  noise stress tests (--noise) and paired tests (--paired, e.g. paraphrases)
 5. plot_results.py           figures from results/results.jsonl
 
+
+### AI-use disclosure
+Generative AI tools were used to create code that helps with training progress, results saving (paths, configurations, csv files), and polishing.
+
 # Setup
 ```
 git clone https://github.com/SohretOznacar/nlp1-project3.git
@@ -126,6 +130,3 @@ uv run python robustness_experiment.py --noise typos case --rates 0.1 0.3 --adap
 ```
 uv run python plot_results.py
 ```
-
-### AI-use disclosure
-Generative AI tools were used to create code that helps with training progress, results saving (paths, configurations, csv files), and polishing.
