@@ -18,7 +18,9 @@ RESULTS_DIR = ROOT / 'results' / 'embed_and_pool'
 
 
 def make_examples(texts, labels, tokenizer):
-    """Prepare (token IDs, label) pairs once using the tutorial tokenizer."""
+    """
+    Prepares (token IDs, label) pairs once using the tutorial tokenizer.
+    """
     return [(tokenizer.ids(text), int(label)) for text, label in zip(texts, labels)]
 
 
@@ -29,7 +31,9 @@ def collate_batch(batch, pad_idx):
 
 
 class PoolClassifier(nn.Module):
-    """Tutorial-style encoder followed by a trainable softmax regressor."""
+    """
+    Tutorial-style encoder followed by a trainable softmax regressor.
+    """
     def __init__(self, embedding_matrix, pad_idx, pool, pretrained):
         super().__init__()
         matrix = embedding_matrix.clone() if pretrained else torch.randn_like(embedding_matrix) * 0.1
@@ -42,10 +46,13 @@ class PoolClassifier(nn.Module):
         self.classifier = nn.Linear(d, 2)
 
     def forward(self, x):
-        return self.classifier(self.encoder(x))  # logits for CrossEntropyLoss
+        return self.classifier(self.encoder(x))
 
 
 def run_epoch(model, loader, device, optimizer=None):
+    """
+    Defines one single training run.
+    """
     training = optimizer is not None
     model.train(training)
     losses, predictions, gold = [], [], []
@@ -71,6 +78,10 @@ def run_epoch(model, loader, device, optimizer=None):
 
 
 def compact_embeddings(emb_model, texts, tokenizer):
+    """
+    Retrieve the embedding model's vocabulary and build the embedding matrix
+    using the word vectors.
+    """
     original = emb_model.vocab
     specials = [emb_model.pad_token, emb_model.unk_token]
     seen = set(specials)
@@ -96,6 +107,15 @@ def set_seed(seed):
 
 
 def main():
+    """
+    Runs the complete embed-and-pool encoder experiment.
+
+    The steps are:
+    1. Load the TweetEval hate dataset and load the FastText embedding model.
+    2. Tokenize training and validation data.
+    3. Load FastText's vocabulary and embedding matrix.
+    4. Train and evaluate.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('--epochs', type=int, default=20)
     parser.add_argument('--batch-size', type=int, default=64)
@@ -115,9 +135,9 @@ def main():
     data = retrieve_dataset()
     embeddings = fasttext_embed()
     base_tokenizer = BasicTokenizer(True, False, False, 'english', embeddings.vocab)
-    # Build compact vocabulary using train/validation text only (not the test set).
     all_texts = list(data['train'][0]) + list(data['validation'][0])
     compact_vocab, matrix = compact_embeddings(embeddings, all_texts, base_tokenizer)
+    # free the memory by deleting the embedding model after creating the embeddings
     del embeddings
     tokenizer = BasicTokenizer(True, False, False, 'english', compact_vocab)
     pad_idx = compact_vocab.index('<pad>')
@@ -128,7 +148,7 @@ def main():
     collate = lambda batch: collate_batch(batch, pad_idx)
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, collate_fn=collate)
 
-    # 4 design choices plus one pretraining ablation under otherwise identical settings.
+    # 4 design choices plus one pretraining ablation under otherwise identical settings
     configurations = [
         ('mean_linear', 'mean', 'linear', True),
         ('sum_linear', 'sum', 'linear', True),
@@ -163,7 +183,7 @@ def main():
                 remaining -= 1
                 if remaining <= 0:
                     break
-        # Re-evaluate only the selected checkpoint to avoid reporting the last epoch.
+        # re-evaluate only the selected checkpoint to avoid reporting the last epoch.
         try:
             checkpoint = torch.load(best_path, map_location=device, weights_only=True)
         except TypeError:  # torch versions before weights_only support

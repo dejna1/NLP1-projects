@@ -1,29 +1,28 @@
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import Dataset
-from torch.utils.data import DataLoader
-from torch.nn.utils.rnn import pack_padded_sequence 
-from torch.nn.utils.rnn import pad_sequence 
-import time
-from tqdm.auto import tqdm
-
+from torch.nn.utils.rnn import pad_sequence
 from zipfile import ZipFile
 from io import TextIOWrapper
 from pathlib import Path
 import gzip
 import nltk
 import re
-import random
-import string
-from pathlib import Path
-from urllib.request import urlopen, urlretrieve
-import shutil
+from urllib.request import urlretrieve
 
 
 def cos_similarity(u, v):
+    """
+    Calculates the cos similarity between word vectors u and v.
+    """
     denominator = np.linalg.norm(u) * np.linalg.norm(v)
     return float(np.dot(u, v) / denominator)
+
+
+"""
+The rest of this file is completely reused from the tutorial. No changes made,
+no credit should be attributed to the group.
+"""
 
 
 def download_pretrained(option):

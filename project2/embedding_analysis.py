@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parent
 OUTPUT_DIR = ROOT / "results" / "embedding_analysis"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+# how similar are embeddings for words related in different ways?
+# women and immigrants are often the target of hateful tweets, so it is
+# important to analyze how well our embedding models encode, for example,
+# morphological variants
 WORD_PAIRS = [
     ("woman", "women", "morphological variants"),
     ("immigrant", "immigrants", "morphological variants"),
@@ -48,6 +52,7 @@ def retrieve_dataset() -> tuple:
 
 
 def tokenize(text, embedding_model):
+    # calls on an NLTK tokenizer
     tokenizer = BasicTokenizer(lowercase=True,
                                remove_punct=False,
                                remove_stopwords=False, 
@@ -66,6 +71,18 @@ def fasttext_embed():
 
 
 def analyze_coverage(dataset, embedding_model, labels):
+    """
+    Analyzes how well a pretrained model of our choice (fasttext) covers our 
+    chosen dataset (TweetEval, hate subset).
+
+    Returns:
+        1. Rough summary of the embedding vocab size and the overall token
+        coverage.
+        2. Exhaustive analysis for each point in each data split (for ex.:
+        How many unknown tokens & words does the tweet contain? How many tokens
+        are covered by the embedding model?).
+        3. Most frequently unknown tokens.
+    """
     rows = []
     unknown = Counter()
     all_tokens = Counter()
@@ -100,13 +117,16 @@ def analyze_coverage(dataset, embedding_model, labels):
     overall = {"embedding_vocabulary_size_including_special_tokens": len(embedding_model.vocab),
                "distinct_tweeteval_tokens": len(distinct_tokens),
                "overall_token_coverage": (len(tokens) - len(unk_words)) / len(tokens)}
-    
+
     most_frequent_unks = pd.DataFrame(unknown.most_common(100), columns=["token", "count"])
 
     return overall, detail, most_frequent_unks
 
 
 def analyze_semantics(embedding_model, word_pairs):
+    """
+    Calculates cos similarity for our chosen WORD_PAIRS.
+    """
     results = []
     for word_a, word_b, category in word_pairs:
         present_a = word_a in embedding_model

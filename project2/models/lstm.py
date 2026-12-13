@@ -1,3 +1,8 @@
+"""
+File completely reused from the tutorial. No changes made, no credit should
+be attributed to the group.
+"""
+
 import torch
 import torch.nn as nn
 from torch.nn.utils.rnn import pack_padded_sequence
@@ -27,7 +32,7 @@ class LSTMEncoder(nn.Module):
         self.lstm = nn.LSTM(
             input_size=embedding_dim, 
             hidden_size=hidden_size,
-            num_layers=1, # for sure tune (1,2)
+            num_layers=1,
             batch_first=True,  # important, in NLP we treat the first axis of the tensor as the batch dimension, and the second as the sequence dimension
             )
 

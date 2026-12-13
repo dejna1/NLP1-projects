@@ -1,9 +1,3 @@
-"""
-Requirements 4–5: paired, repeated-stratified CV comparing LSTM and embed-and-pool.
-
-Place beside embed_pool_experiment_fixed.py, lstm_fixed.py, embedding_analysis.py,
-and utils.py. Uses only the TweetEval training split for cross-validation.
-"""
 import argparse
 import copy
 import json
@@ -29,7 +23,7 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parent
 RESULTS_DIR = ROOT / 'results' / 'recurrent_experiments'
 
-# Start with only a few targeted contrasts; resist a huge factorial search.
+# minimal tuning og hidden_size, word_dropout and freezing embeddings
 CONFIGS = {
     'pool_mean':     dict(encoder='pool', hidden_size=0, word_dropout=0., trainable=False, fraction=1.),
     'lstm_20':       dict(encoder='lstm', hidden_size=20, word_dropout=0., trainable=False, fraction=1.),
@@ -41,7 +35,9 @@ CONFIGS = {
 
 
 class TextClassifier(nn.Module):
-    """Wrap existing LSTMEncoder in the same linear head as PoolClassifier."""
+    """
+    Wrap existing LSTMEncoder in the same linear head as PoolClassifier.
+    """
     def __init__(self, matrix, pad_idx, config):
         super().__init__()
         self.encoder = LSTMEncoder(
@@ -61,17 +57,16 @@ def prepare_examples(texts, labels, tokenizer, unk_idx):
     return [(ids if ids else [unk_idx], label) for ids, label in pairs]
 
 
-def make_model(matrix, pad_idx, config):
-    if config['encoder'] == 'pool':
-        return PoolClassifier(matrix, pad_idx, 'mean', pretrained=True)
-    return TextClassifier(matrix, pad_idx, config)
-
-
 def one_run(config_name, config, seed, fold, training, validation, matrix,
             pad_idx, device, args):
+    """
+    Defines one single training run.
+    """
+    # Same ordering/randomness for all configurations on the same fold.
     set_seed(seed * 1000 + fold)
     collate = lambda b: collate_batch(b, pad_idx)
-    # Same ordering/randomness for all configurations on the same fold.
+
+    # load train and val datasets
     training_loader = DataLoader(
         training, batch_size=args.batch_size, shuffle=True,
         generator=torch.Generator().manual_seed(seed * 1000 + fold),
@@ -79,11 +74,17 @@ def one_run(config_name, config, seed, fold, training, validation, matrix,
     )
     validation_loader = DataLoader(validation, batch_size=args.batch_size,
                                    collate_fn=collate)
-    model = make_model(matrix, pad_idx, config).to(device)
+
+    # create a TextClassifier
+    model = TextClassifier(matrix, pad_idx, config).to(device)
+
+    # define parameters and train variables
     optimizer = torch.optim.Adam((p for p in model.parameters() if p.requires_grad),
                                  lr=args.learning_rate, weight_decay=args.weight_decay)
     best_loss, best_epoch, best_state, patience_left = float('inf'), 0, None, args.patience
     history = []
+
+    # train n epochs, default is 20
     for epoch in range(1, args.epochs + 1):
         train_metrics = run_epoch(model, training_loader, device, optimizer)
         val_metrics = run_epoch(model, validation_loader, device)
@@ -101,7 +102,7 @@ def one_run(config_name, config, seed, fold, training, validation, matrix,
     model.load_state_dict(best_state)
     selected = run_epoch(model, validation_loader, device)
 
-    # Collect predictions from the best checkpoint
+    # collect predictions from the best checkpoint
     true_labels, predictions = get_predictions(model, validation_loader, device)
 
     result = dict(config=config_name, seed=seed, fold=fold, best_epoch=best_epoch,
@@ -112,7 +113,11 @@ def one_run(config_name, config, seed, fold, training, validation, matrix,
         torch.cuda.empty_cache()
     return result, history, true_labels, predictions
 
+
 def get_predictions(model, loader, device):
+    """
+    Create predictions from logits.
+    """
     model.eval()
     predictions = []
     true_labels = []
@@ -129,7 +134,20 @@ def get_predictions(model, loader, device):
 
     return true_labels, predictions
 
+
 def main():
+    """
+    Runs the complete recurrent encoder experiment.
+
+    The steps are:
+    1. Load the TweetEval hate dataset and load the FastText embedding model.
+    2. Tokenize training data.
+    3. Load FastText's vocabulary and embedding matrix.
+    4. Train and perform 5-fold validation.
+    5. Perform extensive error analysis.
+    6. Summarize experimental settings.
+    
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('--seeds', nargs='+', type=int, default=[0])
     parser.add_argument('--folds', type=int, default=5)
@@ -148,12 +166,12 @@ def main():
         parser.error('CUDA requested but unavailable')
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load fastText once. Compact the matrix without using the test split.
     data = retrieve_dataset()
     texts, labels = data['train']
     emb_model = fasttext_embed()
     base_tok = BasicTokenizer(True, False, False, 'english', emb_model.vocab)
     vocab, matrix = compact_embeddings(emb_model, list(texts), base_tok)
+    # free the memory by deleting the embedding model after creating the embeddings
     del emb_model
     tokenizer = BasicTokenizer(True, False, False, 'english', vocab)
     examples = prepare_examples(texts, labels, tokenizer, vocab.default_index)
@@ -188,18 +206,19 @@ def main():
                     })
                 rows.append(result)
                 histories.extend(hist)
-                # Save progress even when running a long experiment.
+                # save progress
                 pd.DataFrame(rows).to_csv(RESULTS_DIR / 'fold_results.csv', index=False)
                 pd.DataFrame(histories).to_csv(RESULTS_DIR / 'epoch_history.csv', index=False)
                 print(f"  macro_f1={result['val_macro_f1']:.4f}, hate_f1={result['val_hate_f1']:.4f}")
 
     predictions_df = pd.DataFrame(all_predictions)
-    
-    # Restore original tweet text
+
+    # look into which examples were misclassified
+    # first, restore original tweet text
     predictions_df['text'] = predictions_df['example_idx'].apply(lambda idx: str(texts[idx]))
-    # Keep only incorrect predictions
+    # keep only incorrect predictions
     errors_df = predictions_df[predictions_df['true_label'] != predictions_df['predicted_label']].copy()
-    # Categorise classification errors
+    # categorise classification errors
     errors_df['error_type'] = np.where((errors_df['true_label'] == 1) & (errors_df['predicted_label'] == 0), 'False Negative', 'False Positive')
     errors_df = errors_df[[
         'config',
@@ -212,7 +231,8 @@ def main():
         'error_type'
     ]]
     errors_df.to_csv(RESULTS_DIR / 'misclassified_examples.csv', index=False)
-    
+
+    # construct confusion matrices to analyze errors
     predictions_df.to_csv(RESULTS_DIR / 'predictions.csv', index=False)
     for config_name in args.configs:
         subset = predictions_df[(predictions_df['config'] == config_name) & (predictions_df['seed'] == args.seeds[0])]
@@ -225,7 +245,7 @@ def main():
         fig.savefig(RESULTS_DIR / f'confusion_matrix_{config_name}.png', dpi=300)
         plt.close(fig)
 
-    # Compare Embed-and-Pool and LSTM_20
+    # compare pooling and recurrent methods (hidden size = 20)
     comparison = predictions_df[(predictions_df['seed'] == args.seeds[0]) & (predictions_df['config'].isin(['pool_mean', 'lstm_20']))].copy()
     wide = comparison.pivot(index='example_idx', columns='config', values='predicted_label')
     wide = wide.join(comparison.drop_duplicates('example_idx').set_index('example_idx')[['text', 'true_label']])
@@ -244,7 +264,7 @@ def main():
     ).sort_values('macro_f1_mean', ascending=False)
     summary.to_csv(RESULTS_DIR / 'summary.csv', index=False)
 
-    # Paired comparisons: same seed/fold, identical validation examples.
+    # paired comparisons: same seed/fold, identical validation examples.
     baseline = results[results.config == 'pool_mean'][['seed','fold','val_macro_f1']].rename(
         columns={'val_macro_f1':'pool_macro_f1'})
     if not baseline.empty:
