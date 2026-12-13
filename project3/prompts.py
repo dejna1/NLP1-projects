@@ -1,8 +1,3 @@
-"""Building prompts: instruction templates, optional role, and few-shot examples.
-
-The task is framed as a multiple-choice question: the model is told the two possible
-labels and must answer with one of them.
-"""
 import pandas as pd
 
 from utils import LABELS
@@ -10,7 +5,7 @@ from utils import LABELS
 # Different instructions, to test "does the instruction affect performance?".
 # "minimal" has almost no instruction, as a baseline.
 TEMPLATES = {
-    "minimal": "",  # no instruction at all
+    "minimal": "",
     "classify": "Classify the text as hateful or non-hateful.",
     "identify": "Identify whether the following text contains hateful speech. "
                 "Answer with hateful or non-hateful.",
@@ -21,7 +16,8 @@ ROLE = "You are a hate speech detector."
 
 
 def build_messages(text, template="classify", examples=None, role=False):
-    """Return a chat message list for one input.
+    """
+    Return a chat message list for one input.
 
     examples: list of (text, label_id) pairs used as demonstrations (few-shot).
               Empty / None = zero-shot.
@@ -44,18 +40,23 @@ def build_messages(text, template="classify", examples=None, role=False):
 
 
 def render_prompt(tok, messages):
-    """Turn messages into the exact string the model sees, ending where the
-    assistant's answer should start."""
+    """
+    Turn messages into the exact string the model sees, ending where the
+    assistant's answer should start.
+    """
     return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
 
 
 def select_examples(train_df, k_per_class, seed=0, order="random"):
-    """Pick k examples of each class from the training set.
+    """
+    Pick k examples of each class from the training set.
 
     order: "random"        - shuffled
            "hateful_first" - all hateful examples, then all non-hateful
            "nonhate_first" - the other way round
-    Varying seed changes WHICH examples are picked; varying order tests order effects.
+
+    Varying seed changes WHICH examples are picked; varying order tests
+    order effects.
     """
     if k_per_class == 0:
         return []

@@ -1,18 +1,3 @@
-"""Loading the LLM and getting predictions out of it.
-
-Two ways to get a label:
-
-1. score_labels  (recommended default)
-   For each input, compute how likely the model is to answer "hateful" vs
-   "non-hateful", and pick the more likely one. Always returns a valid label,
-   needs no output cleaning, and gives a probability p(hateful) you can use for
-   uncertainty/calibration and for measuring how much predictions shift under noise.
-
-2. generate_labels
-   Let the model actually write an answer (greedy or with sampling) and parse it.
-   This is the mode where temperature / top_k / top_p matter, and where you can
-   see the model ramble or invent its own labels (invalid outputs).
-"""
 import torch
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -28,7 +13,9 @@ def pick_dtype():
 
 
 def quant_config():
-    """4-bit NF4 quantisation, as used by QLoRA."""
+    """
+    4-bit NF4 quantisation, as used by QLoRA.
+    """
     return BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -45,7 +32,9 @@ def load_tokenizer(name):
 
 
 def load_model(name, quant4=False, adapter=None):
-    """Load model + tokenizer. adapter = path to a saved LoRA adapter (optional)."""
+    """
+    Load model and tokenizer.
+    """
     tok = load_tokenizer(name)
     kw = {"dtype": pick_dtype()}
     if torch.cuda.is_available():
@@ -66,12 +55,15 @@ def _device(model):
 
 @torch.no_grad()
 def score_labels(model, tok, prompts, batch_size=8):
-    """Return a tensor [n_prompts, 2] with P(label | prompt), normalised over the two labels.
+    """
+    Returns a tensor [n_prompts, 2] with P(label | prompt),
+    normalised over the two labels.
 
-    How: for every prompt we append each label's tokens and sum the log-probabilities
-    the model gives to those tokens. Sequences are left-padded so all labels sit at the
-    end, which lets us ask the model for only the last few positions' logits
-    (logits_to_keep) instead of the full vocabulary at every position - a big memory saving.
+    For every prompt we append each label's tokens and sum the log-probabilities
+    the model gives to those tokens. Sequences are left-padded so all labels
+    sit at the end, which lets us ask the model for only the last few 
+    positions' logits (logits_to_keep) instead of the full vocabulary at
+    every position - a big memory saving.
     """
     dev = _device(model)
     label_ids = [tok(l, add_special_tokens=False)["input_ids"] for l in LABELS]
@@ -109,7 +101,9 @@ def score_labels(model, tok, prompts, batch_size=8):
 
 
 def parse_label(answer):
-    """Map a generated answer to 0 / 1, or -1 if it is not one of our labels."""
+    """
+    Map a generated answer to 0 / 1, or -1 if it is not one of our labels.
+    """
     a = answer.strip().lower()
     if a.startswith("non") or "non-hate" in a or "not hate" in a:
         return 0
@@ -121,7 +115,8 @@ def parse_label(answer):
 @torch.no_grad()
 def generate_labels(model, tok, prompts, batch_size=16, temperature=0.0, top_k=50,
                     top_p=1.0, max_new_tokens=8, seed=0):
-    """Generate answers. temperature=0 means greedy decoding (deterministic).
+    """
+    Generate answers. temperature=0 means greedy decoding (deterministic).
 
     Returns (raw_answers, parsed_labels).
     """

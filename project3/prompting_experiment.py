@@ -1,20 +1,3 @@
-"""Zero-shot and few-shot prompting experiments.
-
-Loops over every combination of the settings you pass and writes one line per run
-to results/results.jsonl. Per-example predictions go to results/preds/.
-
-Examples:
-  # zero-shot, all instruction templates, label scoring
-  uv run python prompting_experiment.py --templates minimal classify identify detect
-
-  # few-shot: 0/1/2/4 examples per class, 3 different example sets, two orders
-  uv run python prompting_experiment.py \
-      --shots 0 1 2 4 --seeds 0 1 2 --orders random hateful_first
-
-  # sampling parameters (generation mode)
-  uv run python prompting_experiment.py --mode generate \
-      --temperatures 0 0.7 1.0 1.5 --top-ps 1.0 0.9
-"""
 import itertools
 from pathlib import Path
 
@@ -27,6 +10,17 @@ from prompts import build_messages, render_prompt, select_examples
 
 
 def main():
+    """
+    Zero-shot and few-shot prompting experiments.
+    
+    Uses functions from prompts.py, which also contains the different prompts
+    explored.
+    
+    Saves csv files in results/preds/.
+    
+    This function is also used for the sampling experiment, exploring
+    temperature, top_p and top_k variables.
+    """
     p = base_parser(__doc__)
     p.add_argument("--train", default="train", help="where few-shot examples are drawn from")
     p.add_argument("--test", default="test", help="TweetEval split or a file path")

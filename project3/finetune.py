@@ -1,19 +1,3 @@
-"""LoRA / QLoRA fine-tuning.
-
-Intuition:
-- LoRA: the original weights W are frozen. For the attention projections we learn a
-  small update  dW = B @ A,  where A is (r x d) and B is (d x r) with a small rank r.
-  Instead of d*d trainable numbers per matrix we train 2*d*r. The update is scaled by
-  alpha / r before being added to W, so alpha controls how strongly the adapter
-  changes the model.
-- QLoRA: same adapters, but the frozen base model is stored in 4-bit (NF4) instead of
-  16-bit, cutting the memory for the base weights about 4x. Gradients still flow
-  through it into the 16/32-bit adapters.
-
-Training format: the model sees exactly the zero-shot prompt used at inference, and the
-loss is computed only on the answer tokens ("hateful"/"non-hateful" + end token), so it
-learns to answer, not to reproduce the prompt.
-"""
 import torch
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import AutoModelForCausalLM, Trainer, TrainingArguments
@@ -22,7 +6,8 @@ from utils import LABELS
 from model import pick_dtype, quant_config
 from prompts import build_messages, render_prompt
 
-TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj"]  # attention layers
+# attention layers
+TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj"]  
 
 
 def make_training_items(tok, df, template="classify", role=False):
@@ -36,7 +21,9 @@ def make_training_items(tok, df, template="classify", role=False):
 
 
 def collate(batch, pad_id):
-    """Right-pad a batch. -100 in labels = position ignored by the loss."""
+    """
+    Right-pad a batch. -100 in labels = position ignored by the loss.
+    """
     max_len = max(len(b["input_ids"]) for b in batch)
     ids, labels, attn = [], [], []
     for b in batch:
@@ -49,6 +36,10 @@ def collate(batch, pad_id):
 
 
 def load_for_training(name, rank, alpha, quant4=False, dropout=0.05):
+    """
+    Load and return either LoRA or QLoRA, and basic information like the 
+    number of trainable parameters.
+    """
     kw = {"dtype": pick_dtype()}
     if torch.cuda.is_available():
         kw["device_map"] = {"": 0}
@@ -70,9 +61,14 @@ def load_for_training(name, rank, alpha, quant4=False, dropout=0.05):
 
 def train(model, tok, items, out_dir, epochs=1, lr=2e-4, batch_size=8, grad_accum=2, seed=0,
           max_steps=-1, eval_items=None, eval_steps=50):
-    """Train the adapter. If eval_items is given, the loss on that held-out set is computed
-    every eval_steps steps, so you can see whether training and held-out loss diverge
-    (overfitting). Returns (final training loss, list of logged losses)."""
+    """
+    Train the adapter.
+
+    If eval_items is given, the loss on that held-out set is computed
+    every eval_steps steps, so we can identify overfitting.
+
+    Returns a tuple of final training loss and list of logged losses.
+    """
     dtype = pick_dtype()
     args = TrainingArguments(
         output_dir=str(out_dir),

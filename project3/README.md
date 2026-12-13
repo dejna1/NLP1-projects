@@ -1,35 +1,35 @@
-NLP1 Project 3 - LLM prompting, LoRA/QLoRA and robustness for hate speech detection
-====================================================================================
+# Natural Language Processing 1 - Project 3
 
-Data: TweetEval "hate" (cardiffnlp/tweet_eval), loaded from Hugging Face.
+## Authors: Daniella Alves, Lam Anh Nguyen, Söhret Öznacar
+
+### Repository skeleton
+```
+NLP-project2/
+├── models/
+│   ├── lstm.py
+├── results/
+│   ├── embed_and_pool/     # experimental results for both mean and sum pooling methods
+│   ├── embedding_analysis/     # how suitable is pretrained fasttext for tweets?
+│   ├── recurrent_experiments/    
+├── embed_pool_experiment.py
+├── embedding_analysis.py
+├── lstm_experiment.py
+├── README.md
+├── utils.py    # helper functions, mostly taken from course's tutorial
+
+```
+### Summary 
 Default model: Qwen/Qwen2.5-1.5B-Instruct (change with --model).
 
 Setup
   uv sync
-  (QLoRA / --quant4 needs bitsandbytes, which is only installed on Linux: use Colab or a cluster.)
 
-Scripts
-  prompting_experiment.py   zero-/few-shot prompting: templates, role, shots, order, sampling
-  finetune_experiment.py    LoRA / QLoRA sweep over rank and alpha
-  make_paraphrases.py       generate paraphrases of test examples
-  robustness_experiment.py  noise stress tests (--noise) and paired tests (--paired, e.g. paraphrases)
-  plot_results.py           figures from results/results.jsonl
-
-Out-of-domain data: run prompting_experiment.py --test <file> (csv/tsv/jsonl with text + label columns).
-
-Typical run
-  uv run python prompting_experiment.py --templates minimal classify identify detect
-  uv run python prompting_experiment.py --shots 0 1 2 4 --seeds 0 1 2 --orders random hateful_first
-  uv run python prompting_experiment.py --mode generate --temperatures 0 0.7 1.0 1.5 --top-ps 1.0 0.9
-  uv run python finetune_experiment.py --ranks 4 16 64
-  uv run python finetune_experiment.py --ranks 4 16 64 --quant4
-  uv run python make_paraphrases.py --n 300 --output data/paraphrases.csv
-  uv run python robustness_experiment.py --noise typos case leet split --rates 0.1 0.3
-  uv run python robustness_experiment.py --paired data/paraphrases.csv --changed-col paraphrase
-  uv run python plot_results.py
-
-Results go to results/results.jsonl (one line per run), per-example predictions to
-results/preds/ and results/robustness/, adapters to adapters/.
+Run these scripts for:
+1. prompting_experiment.py   zero-/few-shot prompting: templates, role, shots, order, sampling
+2. finetune_experiment.py    LoRA / QLoRA sweep over rank and alpha
+3. make_paraphrases.py       generate paraphrases of test examples
+4. robustness_experiment.py  noise stress tests (--noise) and paired tests (--paired, e.g. paraphrases)
+5. plot_results.py           figures from results/results.jsonl
 
 # Setup
 git clone https://github.com/SohretOznacar/nlp1-project3.git

@@ -1,4 +1,8 @@
-"""Metrics, uncertainty (bootstrap confidence intervals), resource tracking, saving results."""
+"""
+Metrics, uncertainty (bootstrap confidence intervals),
+resource tracking, saving results.
+"""
+
 import json
 import time
 from contextlib import contextmanager
@@ -10,7 +14,9 @@ from sklearn.metrics import accuracy_score, f1_score
 
 
 def compute_metrics(y_true, y_pred):
-    """Invalid predictions (-1, the model answered something else) count as wrong."""
+    """
+    Returns metric performances.
+    """
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
     invalid = y_pred == -1
@@ -25,9 +31,10 @@ def compute_metrics(y_true, y_pred):
 
 
 def bootstrap_ci(y_true, y_pred, n_boot=1000, seed=0):
-    """95% confidence interval for macro-F1 by resampling the test set.
-    Tells you how much of a difference between two settings could just be noise
-    from which test examples you happened to have."""
+    """
+    95% confidence interval for macro-F1 by resampling the test set.
+    Tells us how much of a difference between two settings could just be noise.
+    """
     rng = np.random.default_rng(seed)
     y_true = np.asarray(y_true)
     y_pred = np.where(np.asarray(y_pred) == -1, 1 - y_true, np.asarray(y_pred))
@@ -41,7 +48,9 @@ def bootstrap_ci(y_true, y_pred, n_boot=1000, seed=0):
 
 @contextmanager
 def track_resources():
-    """Measure wall-clock time and peak GPU memory of the code inside the `with` block."""
+    """
+    Measure wall-clock time and peak GPU memory of the code.
+    """
     stats = {}
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -55,7 +64,9 @@ def track_resources():
 
 
 def save_result(path, record):
-    """Append one experiment's settings + metrics as a line in a .jsonl file."""
+    """
+    Saves the record to the desired path.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as f:

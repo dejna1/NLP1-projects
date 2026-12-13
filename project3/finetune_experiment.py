@@ -1,21 +1,3 @@
-"""LoRA / QLoRA fine-tuning, with a sweep over rank and alpha.
-
-For every (rank, alpha) pair: train an adapter, evaluate it, and record performance
-together with trainable parameters, training time and peak GPU memory.
-
-Examples:
-  # LoRA, ranks 4/16/64, alpha = 2 x rank (add --seeds 0 1 2 to repeat each run)
-  uv run python finetune_experiment.py --ranks 4 16 64
-
-  # QLoRA (4-bit base model), same sweep
-  uv run python finetune_experiment.py --ranks 4 16 64 --quant4
-
-  # fixed rank, different alphas
-  uv run python finetune_experiment.py --ranks 16 --alphas 8 16 32 64
-
-Use the validation set to choose settings; run the chosen adapter on the test set
-afterwards with prompting_experiment.py --adapter adapters/<name>.
-"""
 import gc
 from pathlib import Path
 
@@ -31,6 +13,13 @@ from prompts import build_messages, render_prompt
 
 
 def main():
+    """
+    1. Loads TweetEval hate subset dataset.
+    2. Tokenize training data.
+    3. Run the different rank and alpha configurations for both LoRA and QLoRA.
+    README.md contains the different configurations ran.
+    4. Evaluate.
+    """
     p = base_parser(__doc__)
     p.add_argument("--train", default="train")
     p.add_argument("--eval", default="validation", help="validation (for the sweep) or test")

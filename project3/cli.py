@@ -1,4 +1,7 @@
-"""Command-line arguments shared by the scripts."""
+"""
+Command-line arguments shared by the scripts.
+"""
+
 import argparse
 
 from utils import load_split

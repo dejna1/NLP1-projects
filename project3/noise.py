@@ -1,17 +1,13 @@
-"""Stress tests: corrupt the input text in controlled ways.
-
-Each function takes a text, a rate (how much to corrupt, 0-1) and a random generator,
-so the same seed always gives the same corrupted text. These mimic things that really
-happen on social media, including deliberate tricks people use to dodge hate filters
-(leetspeak, spaces inside words).
-"""
 import random
 
 LEET = {"a": "4", "e": "3", "i": "1", "o": "0", "s": "5", "t": "7"}
 
 
 def typos(text, rate, rng):
-    """Per word, with probability `rate`: swap two letters, drop one, or double one."""
+    """
+    Adds noise by adding typos per word, with probability `rate`:
+    swap two letters, drop one, or double one.
+    """
     words = text.split(" ")
     for i, w in enumerate(words):
         if len(w) > 3 and rng.random() < rate:
@@ -28,17 +24,27 @@ def typos(text, rate, rng):
 
 
 def random_case(text, rate, rng):
-    """Flip upper/lower case of each character with probability `rate`."""
+    """
+    Adds noise to input by flipping upper/lower case of each character
+    with probability `rate`.
+    """
     return "".join(c.swapcase() if rng.random() < rate else c for c in text)
 
 
 def leetspeak(text, rate, rng):
-    """Replace letters with look-alike digits (hate -> h473) with probability `rate`."""
+    """
+    Adds noise by replacing letters with look-alike digits (hate -> h473)
+    with probability `rate`. Often encountered in posts containing words
+    pertaining to crimes or slurs, which would otherwise be banned.
+    """
     return "".join(LEET[c.lower()] if c.lower() in LEET and rng.random() < rate else c for c in text)
 
 
 def split_words(text, rate, rng):
-    """Insert a space inside words with probability `rate` (hate -> ha te)."""
+    """
+    Adds noise by inserting a space inside words
+    with probability `rate` (hate -> ha te).
+    """
     words = text.split(" ")
     for i, w in enumerate(words):
         if len(w) > 3 and rng.random() < rate:
@@ -51,5 +57,8 @@ NOISE = {"typos": typos, "case": random_case, "leet": leetspeak, "split": split_
 
 
 def perturb(texts, kind, rate, seed=0):
+    """
+    Perturb texts with a chosen kind of noise at rates (0.1, 0.3).
+    """
     rng = random.Random(seed)
     return [NOISE[kind](t, rate, rng) for t in texts]

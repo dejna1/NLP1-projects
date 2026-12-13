@@ -1,16 +1,3 @@
-"""Plots from results/results.jsonl.
-
-Makes:
-  figs/f1_by_run.png        macro-F1 with 95% CIs for every prompting / fine-tuning run
-  figs/f1_vs_resources.png  macro-F1 against time and peak GPU memory (the cost trade-off)
-  figs/robustness.png       flip rate per noise type and rate
-
-To put Projects 1 and 2 on the same plots, add lines to results.jsonl by hand, e.g.
-  {"exp": "baseline", "name": "P1 logistic regression", "macro_f1": 0.71, "macro_f1_ci": [0.69, 0.73], "seconds": 2, "peak_gpu_mem_gb": 0}
-
-Example:
-  uv run python plot_results.py --results results/results.jsonl
-"""
 import argparse
 from pathlib import Path
 
@@ -21,6 +8,14 @@ import pandas as pd
 
 
 def main():
+    """
+    Plots from results/results.jsonl.
+
+    Makes:
+    figs/f1_by_run.png        macro-F1 with 95% CIs for every prompting / fine-tuning run
+    figs/f1_vs_resources.png  macro-F1 against time and peak GPU memory (the cost trade-off)
+    figs/robustness.png       flip rate per noise type and rate
+    """
     p = argparse.ArgumentParser()
     p.add_argument("--results", default="results/results.jsonl")
     p.add_argument("--figs", default="results/figs")

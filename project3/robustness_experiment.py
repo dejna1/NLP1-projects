@@ -1,24 +1,19 @@
-"""Robustness tests: how much do predictions change when the input changes but the meaning doesn't?
+"""
+Robustness tests: how much do predictions change when the input changes,
+but the meaning doesn't?
 
 Two kinds of test:
 
-1. Noise (--noise): corrupt the test texts with typos / random case / leetspeak /
+1. Noise (--noise): corrupt the test texts with typos/random case/leetspeak/
    spaces inside words at several rates, and compare to the clean predictions.
 
-2. Paired file (--paired): a csv with an original column and a changed column
-   (e.g. paraphrases made with make_paraphrases.py, or written by hand / by another LLM).
+2. Paired file (--paired): a csv with an original column and a changed column:
+    data/paraphrases.csv used.
 
-For each test we record: performance on clean vs changed text, the flip rate (how often
-the predicted label changes), flip rate split by true label (are hateful posts more
-fragile than non-hateful ones?), and the average shift in p(hateful).
-
-Out-of-domain data needs no special script: run prompting_experiment.py with --test <ood file>.
-
-Examples:
-  uv run python robustness_experiment.py --noise typos case leet split --rates 0.1 0.3
-  uv run python robustness_experiment.py --paired data/paraphrases.csv --changed-col paraphrase
-  # same tests on a fine-tuned model:
-  uv run python robustness_experiment.py --noise leet --adapter adapters/<name>
+For each test we record: performance on clean vs changed text, the flip rate
+(how oftenthe predicted label changes), flip rate split by true label
+(are hateful posts more fragile than non-hateful ones?), and the average shift
+in p(hateful).
 """
 from pathlib import Path
 
